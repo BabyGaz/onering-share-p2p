@@ -19,7 +19,8 @@ self.addEventListener('message', (e) => {
       port.postMessage('cancel')
     }
   })
-  waiting.set(d.id, { stream, name: String(d.name || 'fichier'), size: Number(d.size) || 0 })
+  const type = /^[a-z]+\/[A-Za-z0-9.+-]+$/.test(String(d.type)) ? String(d.type) : 'application/octet-stream'
+  waiting.set(d.id, { stream, name: String(d.name || 'fichier'), size: Number(d.size) || 0, type })
   port.postMessage('ready')
 })
 self.addEventListener('fetch', (e) => {
@@ -29,7 +30,7 @@ self.addEventListener('fetch', (e) => {
   const d = waiting.get(m[1])
   if (!d) return
   waiting.delete(m[1])
-  const h = { 'Content-Type': 'application/octet-stream', 'Content-Disposition': "attachment; filename*=UTF-8''" + encodeURIComponent(d.name), 'X-Content-Type-Options': 'nosniff' }
+  const h = { 'Content-Type': d.type, 'Content-Disposition': "attachment; filename*=UTF-8''" + encodeURIComponent(d.name), 'X-Content-Type-Options': 'nosniff' }
   if (d.size) h['Content-Length'] = String(d.size)
   e.respondWith(new Response(d.stream, { headers: h }))
 })
