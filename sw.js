@@ -30,7 +30,9 @@ self.addEventListener('fetch', (e) => {
   const d = waiting.get(m[1])
   if (!d) return
   waiting.delete(m[1])
-  const h = { 'Content-Type': d.type, 'Content-Disposition': "attachment; filename*=UTF-8''" + encodeURIComponent(d.name), 'X-Content-Type-Options': 'nosniff' }
+  // encodeURIComponent laisse passer l'apostrophe, qui sépare les parties de cet en-tête : « L'été.mp4 » arrivait avec un nom au hasard
+  const name = encodeURIComponent(d.name).replace(/['()*!~]/g, (c) => '%' + c.charCodeAt(0).toString(16).toUpperCase())
+  const h = { 'Content-Type': d.type, 'Content-Disposition': "attachment; filename*=UTF-8''" + name, 'X-Content-Type-Options': 'nosniff' }
   if (d.size) h['Content-Length'] = String(d.size)
   e.respondWith(new Response(d.stream, { headers: h }))
 })
